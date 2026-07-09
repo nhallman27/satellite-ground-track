@@ -14,7 +14,11 @@ celestrak_all_url = "https://celestrak.org/NORAD/elements/gp.php?GROUP=active&FO
 # functions
 def fetch_tle(norad_id):
     url = f"https://celestrak.org/NORAD/elements/gp.php?CATNR={norad_id}&FORMAT=TLE"
-    response = requests.get(url)
+    try:
+        response = requests.get(url, timeout=20)
+    except requests.exceptions.ConnectTimeout:
+        print("  Could not reach Celestrak — server may be temporarily down. Try again in a few minutes.")
+        return None, None, None
     lines = response.text.strip().splitlines()
     if len(lines) < 3:
         return None, None, None
@@ -124,14 +128,18 @@ def mode_click():
                      "https://celestrak.org/NORAD/elements/gp.php?GROUP=beidou&FORMAT=TLE",
                      "https://celestrak.org/NORAD/elements/gp.php?GROUP=glonass&FORMAT=TLE",]
 
-    response = requests.get(celestrak_all_url)
+    try:
+        response = requests.get(celestrak_all_url, timeout=20)
+    except requests.exceptions.ConnectTimeout:
+        print("Could not reach Celestrak — server may be temporarily down. Try again in a few minutes.")
+        exit()
     text = response.text.strip()
 
     if "GP data has not updated" in text:
         print("Main list cached, fetching from multiple group lists instead...")
         text = ""
         for url in fallback_urls:
-            r = requests.get(url)
+            r = requests.get(url, timeout=20)
             if "GP data has not updated" not in r.text:
                 text += r.text.strip() + "\n"
 
